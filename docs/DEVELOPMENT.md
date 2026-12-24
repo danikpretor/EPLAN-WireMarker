@@ -9,11 +9,11 @@
 | Проект | Назначение | Зависимости |
 |---|---|---|
 | `src/WireMarker.Core` | Контракты снимка проекта и диагностики. Ядро не ссылается на EPLAN SDK. | Только .NET Framework 4.7.2 |
-| `src/WireMarker.Eplan` | Адаптер чтения открытого проекта EPLAN 2.9 в снимок. Только чтение. | `WireMarker.Core`, локальные `Eplan.EplApi.*.dll` |
+| `src/WireMarker.Eplan` | Адаптер чтения EPLAN 2.9, Add-in и команда «WireMarker → Диагностика» (WM-005). Только чтение. | `WireMarker.Core`, локальные `Eplan.EplApi.*.dll` |
 | `tests/WireMarker.Core.Tests` | Консольные проверки контрактов ядра и сборки снимка без EPLAN SDK. | `WireMarker.Core` |
 | `tests/WireMarker.Eplan.Tests` | Проверки преобразования подготовленных данных EPLAN в снимок (без запуска EPLAN). | `WireMarker.Eplan`, `WireMarker.Core`, локальные `Eplan.EplApi.*.dll` для сборки |
 
-Каталоги `WireMarker.UI` и `WireMarker.Reports` из [архитектуры](ARCHITECTURE.md) появятся по мере реализации этапов: интерфейс — в WM-008, отчёты — в WM-011/WM-012. Точка входа Add-in и регистрация команды в EPLAN относятся к WM-005; в WM-004 проект `WireMarker.Eplan` собирается как библиотека адаптера.
+Каталоги `WireMarker.UI` и `WireMarker.Reports` из [архитектуры](ARCHITECTURE.md) появятся по мере реализации этапов: интерфейс — в WM-008, отчёты — в WM-011/WM-012. Точка входа Add-in, команда диагностики и регистрация в EPLAN реализованы в `WireMarker.Eplan` в WM-005; установка и запуск описаны в [WM-005_DIAGNOSTICS.md](WM-005_DIAGNOSTICS.md).
 
 ## Требования к окружению
 

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{CA93778A-C370-451D-AE25-776828749FA9}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>WireMarker.Core</RootNamespace>
+    <AssemblyName>WireMarker.Core</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Diagnostics\DiagnosticSeverity.cs" />
+    <Compile Include="Diagnostics\SnapshotDiagnostic.cs" />
+    <Compile Include="Diagnostics\SnapshotDiagnosticCode.cs" />
+    <Compile Include="Diagnostics\SnapshotReadStatus.cs" />
+    <Compile Include="Snapshot\ArticleReferenceSnapshot.cs" />
+    <Compile Include="Snapshot\ConnectionDefinitionPointSnapshot.cs" />
+    <Compile Include="Snapshot\ConnectionEndSnapshot.cs" />
+    <Compile Include="Snapshot\ConnectionSnapshot.cs" />
+    <Compile Include="Snapshot\DesignationStructureSnapshot.cs" />
+    <Compile Include="Snapshot\InstallationPlaceSnapshot.cs" />
+    <Compile Include="Snapshot\PotentialDefinitionSnapshot.cs" />
+    <Compile Include="Snapshot\PotentialKind.cs" />
+    <Compile Include="Snapshot\ProjectSnapshot.cs" />
+    <Compile Include="Snapshot\ProjectSnapshotBuilder.cs" />
+    <Compile Include="Snapshot\SnapshotList.cs" />
+    <Compile Include="Snapshot\SnapshotValue.cs" />
+    <Compile Include="Snapshot\WireCrossSectionSnapshot.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

@@ -1,0 +1,39 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WireMarker.Core", "src\WireMarker.Core\WireMarker.Core.csproj", "{CA93778A-C370-451D-AE25-776828749FA9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WireMarker.Eplan", "src\WireMarker.Eplan\WireMarker.Eplan.csproj", "{EA3CD4DC-5DC4-44D8-9449-745E5CA4D6C2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WireMarker.Core.Tests", "tests\WireMarker.Core.Tests\WireMarker.Core.Tests.csproj", "{A9CA7C8A-BCF0-4A0A-BD18-AD540D5BB514}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WireMarker.Eplan.Tests", "tests\WireMarker.Eplan.Tests\WireMarker.Eplan.Tests.csproj", "{B7C1E2D3-4A5B-4C6D-8E7F-9A0B1C2D3E4F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CA93778A-C370-451D-AE25-776828749FA9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CA93778A-C370-451D-AE25-776828749FA9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CA93778A-C370-451D-AE25-776828749FA9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CA93778A-C370-451D-AE25-776828749FA9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA3CD4DC-5DC4-44D8-9449-745E5CA4D6C2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA3CD4DC-5DC4-44D8-9449-745E5CA4D6C2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA3CD4DC-5DC4-44D8-9449-745E5CA4D6C2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA3CD4DC-5DC4-44D8-9449-745E5CA4D6C2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A9CA7C8A-BCF0-4A0A-BD18-AD540D5BB514}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A9CA7C8A-BCF0-4A0A-BD18-AD540D5BB514}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A9CA7C8A-BCF0-4A0A-BD18-AD540D5BB514}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A9CA7C8A-BCF0-4A0A-BD18-AD540D5BB514}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7C1E2D3-4A5B-4C6D-8E7F-9A0B1C2D3E4F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7C1E2D3-4A5B-4C6D-8E7F-9A0B1C2D3E4F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7C1E2D3-4A5B-4C6D-8E7F-9A0B1C2D3E4F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7C1E2D3-4A5B-4C6D-8E7F-9A0B1C2D3E4F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    Скопируйте этот файл в Directory.Build.local.props и укажите пути своей рабочей станции.
+    Directory.Build.local.props исключён из Git и не должен попадать в репозиторий.
+  -->
+  <PropertyGroup>
+    <!-- Папка Bin локальной установки EPLAN 2.9 x64. Библиотеки EPLAN в Git не добавляются. -->
+    <EplanApiDir>C:\Program Files\EPLAN\TF-TC\Platform\2.9.4\Bin</EplanApiDir>
+
+    <!--
+      Необязательно. Нужно только если на машине нет .NET Framework 4.7.2 Developer Pack
+      (reference assemblies): укажите путь к распакованному пакету
+      Microsoft.NETFramework.ReferenceAssemblies.net472.\build\.NETFramework\v4.7.2.
+    -->
+    <!-- <FrameworkPathOverride>C:\path\to\Microsoft.NETFramework.ReferenceAssemblies.net472\build\.NETFramework\v4.7.2</FrameworkPathOverride> -->
+  </PropertyGroup>
+</Project>

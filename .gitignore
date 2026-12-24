@@ -1,0 +1,23 @@
+# Visual Studio / .NET
+.vs/
+**/[Bb]in/
+**/[Oo]bj/
+*.user
+*.suo
+*.dll
+*.pdb
+*.exe
+*.snk
+*.pfx
+.env
+# Локальные настройки, проекты и выгрузки
+*.local.props
+*.elk
+*.edb/
+*.zw1
+*.zw9
+*.mdb
+*.accdb
+/local/
+/exports/
+/artifacts/

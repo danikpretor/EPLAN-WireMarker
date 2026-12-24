@@ -8,8 +8,11 @@ namespace WireMarker.Core.Diagnostics
         /// <summary>Не удалось получить открытый проект.</summary>
         ProjectUnavailable,
 
-        /// <summary>Не удалось получить список соединений проекта.</summary>
+        /// <summary>Не удалось получить список соединений проекта (ошибка получения коллекции).</summary>
         ConnectionsReadFailed,
+
+        /// <summary>Обход списка соединений прерван; прочитанная часть сохранена.</summary>
+        ConnectionTraversalInterrupted,
 
         /// <summary>Не удалось прочитать свойство соединения.</summary>
         ConnectionFieldUnavailable,

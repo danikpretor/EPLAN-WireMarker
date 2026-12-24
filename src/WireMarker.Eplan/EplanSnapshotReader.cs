@@ -14,8 +14,11 @@ namespace WireMarker.Eplan
     public sealed class EplanSnapshotReader
     {
         /// <summary>
-        /// Пытается прочитать текущий открытый проект. При отсутствии проекта или ошибке
-        /// возвращает false и понятное описание причины.
+        /// Пытается прочитать текущий открытый проект. Возвращает false с причиной,
+        /// если проекта нет, произошла ошибка чтения или не удалось получить список соединений
+        /// (статус снимка Failed). При статусе Partial снимок возвращается с прочитанной частью
+        /// и явным признаком <see cref="ProjectSnapshot.ReadStatus"/>; при ошибке отдельного
+        /// поля статус остаётся Complete, а поле становится недоступным с записью в диагностике.
         /// </summary>
         public bool TryReadCurrentProject(out ProjectSnapshot snapshot, out string error)
         {
@@ -33,7 +36,15 @@ namespace WireMarker.Eplan
                     return false;
                 }
 
-                snapshot = Read(project);
+                ProjectSnapshot result = Read(project);
+                if (result.ReadStatus == SnapshotReadStatus.Failed)
+                {
+                    error = FindFailureReason(result)
+                        ?? "Не удалось получить список соединений проекта EPLAN.";
+                    return false;
+                }
+
+                snapshot = result;
                 return true;
             }
             catch (Exception ex)
@@ -57,7 +68,11 @@ namespace WireMarker.Eplan
             }
         }
 
-        /// <summary>Формирует снимок указанного проекта. Объекты EPLAN в снимке не сохраняются.</summary>
+        /// <summary>
+        /// Формирует снимок указанного проекта. Объекты EPLAN в снимке не сохраняются.
+        /// Ошибка получения списка соединений даёт статус Failed, прерванный обход — Partial,
+        /// ошибка отдельного поля сохраняет остальные данные и диагностику при статусе Complete.
+        /// </summary>
         public ProjectSnapshot Read(Project project)
         {
             if (project == null)
@@ -86,43 +101,44 @@ namespace WireMarker.Eplan
                 SnapshotDiagnosticCode.ProjectUnavailable,
                 diagnostics);
 
-            var connections = new List<ConnectionSnapshot>();
-            try
-            {
-                var finder = new DMObjectsFinder(project);
-                Connection[] rawConnections = finder.GetConnections(null);
-                if (rawConnections != null)
-                {
-                    foreach (Connection connection in rawConnections)
-                    {
-                        if (connection != null)
-                        {
-                            connections.Add(ReadConnection(connection, diagnostics));
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                diagnostics.Add(new SnapshotDiagnostic(
-                    SnapshotDiagnosticCode.ConnectionsReadFailed,
-                    DiagnosticSeverity.Error,
-                    "Не удалось получить соединения проекта: " + ex.Message,
-                    null,
-                    "DMObjectsFinder.GetConnections"));
-            }
-
-            return new ProjectSnapshot(
-                ProjectSnapshot.CurrentSchemaVersion,
-                DateTime.UtcNow,
+            return ProjectSnapshotBuilder.Collect(
                 projectName,
                 projectFullName,
                 isReadOnly,
-                connections,
+                () => GetConnectionSequence(project, diagnostics),
                 diagnostics);
         }
 
-        private static ConnectionSnapshot ReadConnection(Connection connection, List<SnapshotDiagnostic> diagnostics)
+        private static IEnumerable<ConnectionSnapshot> GetConnectionSequence(
+            Project project,
+            List<SnapshotDiagnostic> diagnostics)
+        {
+            // Получение списка выполняется до начала обхода: его ошибка должна дать статус Failed,
+            // а не быть принятой за прерванный обход Partial.
+            var finder = new DMObjectsFinder(project);
+            Connection[] rawConnections = finder.GetConnections(null) ?? new Connection[0];
+            return MapConnections(rawConnections, diagnostics);
+        }
+
+        private static IEnumerable<ConnectionSnapshot> MapConnections(
+            Connection[] rawConnections,
+            List<SnapshotDiagnostic> diagnostics)
+        {
+            foreach (Connection connection in rawConnections)
+            {
+                if (connection == null)
+                {
+                    continue;
+                }
+
+                RawConnectionData raw = ReadRawConnection(connection, diagnostics);
+                yield return EplanSnapshotMapper.MapConnection(raw);
+            }
+        }
+
+        private static RawConnectionData ReadRawConnection(
+            Connection connection,
+            List<SnapshotDiagnostic> diagnostics)
         {
             string connectionId = string.Empty;
             try
@@ -139,74 +155,65 @@ namespace WireMarker.Eplan
                     "Connection.ObjectIdentifier"));
             }
 
-            SnapshotValue<string> representationType = Read(
+            var raw = new RawConnectionData();
+            raw.Id = connectionId;
+            raw.RepresentationType = Read(
                 () => connection.RepresentationType.ToString(),
                 "Connection.RepresentationType",
                 connectionId,
                 SnapshotDiagnosticCode.ConnectionFieldUnavailable,
                 diagnostics);
-            SnapshotValue<string> pageName = Read(
+            raw.PageName = Read(
                 () => connection.Page == null ? string.Empty : (connection.Page.Name ?? string.Empty),
                 "Connection.Page.Name",
                 connectionId,
                 SnapshotDiagnosticCode.ConnectionFieldUnavailable,
                 diagnostics);
-            SnapshotValue<string> designation = Read(
+            raw.Designation = Read(
                 () => ToText(connection.Properties.CONNECTION_DESIGNATION),
                 "Connection.CONNECTION_DESIGNATION",
                 connectionId,
                 SnapshotDiagnosticCode.ConnectionFieldUnavailable,
                 diagnostics);
-            SnapshotValue<string> color = Read(
+            raw.WireColorNumber = Read(
+                () => ToText(connection.Properties.CONNECTION_WIRENUMBER),
+                "Connection.CONNECTION_WIRENUMBER",
+                connectionId,
+                SnapshotDiagnosticCode.ConnectionFieldUnavailable,
+                diagnostics);
+            raw.GraphicalLineColor = Read(
                 () => ToText(connection.Properties.CONNECTION_ACL_COLOR),
                 "Connection.CONNECTION_ACL_COLOR",
                 connectionId,
                 SnapshotDiagnosticCode.ConnectionFieldUnavailable,
                 diagnostics);
-            SnapshotValue<double?> crossSectionValue = Read(
+            raw.CrossSectionValue = Read(
                 () => ToNullableDouble(connection.Properties.CONNECTION_WIRECROSSSECTION),
                 "Connection.CONNECTION_WIRECROSSSECTION",
                 connectionId,
                 SnapshotDiagnosticCode.ConnectionFieldUnavailable,
                 diagnostics);
-            SnapshotValue<string> crossSectionUnit = Read(
+            raw.CrossSectionUnit = Read(
                 () => ToText(connection.Properties.CONNECTION_WIRECROSSSECTION_UNIT),
                 "Connection.CONNECTION_WIRECROSSSECTION_UNIT",
                 connectionId,
                 SnapshotDiagnosticCode.ConnectionFieldUnavailable,
                 diagnostics);
-            SnapshotValue<bool?> isWriteProtected = Read(
+            raw.IsWriteProtected = Read(
                 () => (bool?)connection.WriteProtected,
                 "Connection.WriteProtected",
                 connectionId,
                 SnapshotDiagnosticCode.ConnectionFieldUnavailable,
                 diagnostics);
-
-            SnapshotValue<ConnectionEndSnapshot> start = ReadStartPin(connection, connectionId, diagnostics);
-            SnapshotValue<ConnectionEndSnapshot> end = ReadEndPin(connection, connectionId, diagnostics);
-            SnapshotValue<IReadOnlyList<ConnectionDefinitionPointSnapshot>> definitionPoints =
-                ReadDefinitionPoints(connection, connectionId, diagnostics);
-            SnapshotValue<IReadOnlyList<PotentialDefinitionSnapshot>> potentialDefinitions =
-                ReadPotentialDefinitions(connection, connectionId, diagnostics);
-            SnapshotValue<IReadOnlyList<ArticleReferenceSnapshot>> articles =
-                ReadArticles(connection, connectionId, diagnostics);
-
-            return new ConnectionSnapshot(
-                connectionId,
-                representationType,
-                pageName,
-                start,
-                end,
-                designation,
-                definitionPoints,
-                potentialDefinitions,
-                color,
-                new WireCrossSectionSnapshot(crossSectionValue, crossSectionUnit),
-                articles,
-                isWriteProtected);
+            raw.Start = ReadStartPin(connection, connectionId, diagnostics);
+            raw.End = ReadEndPin(connection, connectionId, diagnostics);
+            raw.DefinitionPoints = ReadDefinitionPoints(connection, connectionId, diagnostics);
+            raw.PotentialDefinitions = ReadPotentialDefinitions(connection, connectionId, diagnostics);
+            raw.Articles = ReadArticles(connection, connectionId, diagnostics);
+            return raw;
         }
 
-        private static SnapshotValue<ConnectionEndSnapshot> ReadStartPin(
+        private static SnapshotValue<RawEndpointData> ReadStartPin(
             Connection connection,
             string connectionId,
             List<SnapshotDiagnostic> diagnostics)
@@ -222,10 +229,10 @@ namespace WireMarker.Eplan
                         "У соединения отсутствует начальный вывод (StartPin).",
                         connectionId,
                         "Connection.StartPin"));
-                    return SnapshotValue<ConnectionEndSnapshot>.Unavailable();
+                    return SnapshotValue<RawEndpointData>.Unavailable();
                 }
 
-                return SnapshotValue<ConnectionEndSnapshot>.Available(
+                return SnapshotValue<RawEndpointData>.Available(
                     ReadEndpoint(pin, "StartPin", connectionId, diagnostics));
             }
             catch (Exception ex)
@@ -236,11 +243,11 @@ namespace WireMarker.Eplan
                     "Не удалось прочитать начальный вывод: " + ex.Message,
                     connectionId,
                     "Connection.StartPin"));
-                return SnapshotValue<ConnectionEndSnapshot>.Unavailable();
+                return SnapshotValue<RawEndpointData>.Unavailable();
             }
         }
 
-        private static SnapshotValue<ConnectionEndSnapshot> ReadEndPin(
+        private static SnapshotValue<RawEndpointData> ReadEndPin(
             Connection connection,
             string connectionId,
             List<SnapshotDiagnostic> diagnostics)
@@ -256,10 +263,10 @@ namespace WireMarker.Eplan
                         "У соединения отсутствует конечный вывод (EndPin).",
                         connectionId,
                         "Connection.EndPin"));
-                    return SnapshotValue<ConnectionEndSnapshot>.Unavailable();
+                    return SnapshotValue<RawEndpointData>.Unavailable();
                 }
 
-                return SnapshotValue<ConnectionEndSnapshot>.Available(
+                return SnapshotValue<RawEndpointData>.Available(
                     ReadEndpoint(pin, "EndPin", connectionId, diagnostics));
             }
             catch (Exception ex)
@@ -270,51 +277,48 @@ namespace WireMarker.Eplan
                     "Не удалось прочитать конечный вывод: " + ex.Message,
                     connectionId,
                     "Connection.EndPin"));
-                return SnapshotValue<ConnectionEndSnapshot>.Unavailable();
+                return SnapshotValue<RawEndpointData>.Unavailable();
             }
         }
 
-        private static ConnectionEndSnapshot ReadEndpoint(
+        private static RawEndpointData ReadEndpoint(
             Pin pin,
             string endLabel,
             string connectionId,
             List<SnapshotDiagnostic> diagnostics)
         {
             string prefix = endLabel + ".";
-            SnapshotValue<string> pinDesignation = Read(
+            var raw = new RawEndpointData();
+            raw.PinDesignation = Read(
                 () => pin.Designation ?? string.Empty,
                 prefix + "Designation",
                 connectionId,
                 SnapshotDiagnosticCode.EndpointFieldUnavailable,
                 diagnostics);
-            SnapshotValue<string> pinName = Read(
+            raw.PinName = Read(
                 () => pin.Name ?? string.Empty,
                 prefix + "Name",
                 connectionId,
                 SnapshotDiagnosticCode.EndpointFieldUnavailable,
                 diagnostics);
-            SnapshotValue<string> connectionPointType = Read(
+            raw.ConnectionPointType = Read(
                 () => pin.Type.ToString(),
                 prefix + "Type",
                 connectionId,
                 SnapshotDiagnosticCode.EndpointFieldUnavailable,
                 diagnostics);
-            SnapshotValue<string> signalKind = Read(
+            raw.SignalKind = Read(
                 () => pin.Signal.ToString(),
                 prefix + "Signal",
                 connectionId,
                 SnapshotDiagnosticCode.EndpointFieldUnavailable,
                 diagnostics);
-            SnapshotValue<PotentialKind> potentialKind = Read(
+            raw.PotentialKind = Read(
                 () => MapPotential(pin.Potential),
                 prefix + "Potential",
                 connectionId,
                 SnapshotDiagnosticCode.EndpointFieldUnavailable,
                 diagnostics);
-
-            SnapshotValue<string> deviceTag = SnapshotValue<string>.Unavailable();
-            SnapshotValue<string> pageName = SnapshotValue<string>.Unavailable();
-            InstallationPlaceSnapshot installationPlace = InstallationPlaceSnapshot.Unavailable();
 
             Function parent = null;
             bool parentReadSucceeded = false;
@@ -344,20 +348,25 @@ namespace WireMarker.Eplan
             }
             else if (parent != null)
             {
-                deviceTag = Read(
+                raw.DeviceTag = Read(
                     () => ToText(parent.Properties.FUNC_DEVICETAG_FULLNAME),
                     prefix + "ParentFunction.FUNC_DEVICETAG_FULLNAME",
                     connectionId,
                     SnapshotDiagnosticCode.EndpointFieldUnavailable,
                     diagnostics);
-                SnapshotValue<string> rawPlace = Read(
-                    () => ToText(parent.Properties.DESIGNATION_PLACEOFINSTALLATION),
-                    prefix + "ParentFunction.DESIGNATION_PLACEOFINSTALLATION",
+                raw.InstallationSite = Read(
+                    () => ToText(parent.Properties.DESIGNATION_FULLPLACEOFINSTALLATION_WITHPREFIX),
+                    prefix + "ParentFunction.DESIGNATION_FULLPLACEOFINSTALLATION_WITHPREFIX",
                     connectionId,
                     SnapshotDiagnosticCode.InstallationPlaceUnavailable,
                     diagnostics);
-                installationPlace = InstallationPlaceSnapshot.FromDesignation(rawPlace);
-                pageName = Read(
+                raw.MountingLocation = Read(
+                    () => ToText(parent.Properties.DESIGNATION_FULLLOCATION_WITHPREFIX),
+                    prefix + "ParentFunction.DESIGNATION_FULLLOCATION_WITHPREFIX",
+                    connectionId,
+                    SnapshotDiagnosticCode.InstallationPlaceUnavailable,
+                    diagnostics);
+                raw.PageName = Read(
                     () => parent.Page == null ? string.Empty : (parent.Page.Name ?? string.Empty),
                     prefix + "ParentFunction.Page.Name",
                     connectionId,
@@ -365,15 +374,7 @@ namespace WireMarker.Eplan
                     diagnostics);
             }
 
-            return new ConnectionEndSnapshot(
-                pinDesignation,
-                pinName,
-                connectionPointType,
-                signalKind,
-                potentialKind,
-                deviceTag,
-                installationPlace,
-                pageName);
+            return raw;
         }
 
         private static SnapshotValue<IReadOnlyList<ConnectionDefinitionPointSnapshot>> ReadDefinitionPoints(
@@ -564,6 +565,20 @@ namespace WireMarker.Eplan
                     "Connection.ArticleReferences"));
                 return SnapshotList.Unavailable<ArticleReferenceSnapshot>();
             }
+        }
+
+        private static string FindFailureReason(ProjectSnapshot snapshot)
+        {
+            foreach (SnapshotDiagnostic diagnostic in snapshot.Diagnostics)
+            {
+                if (diagnostic.Severity == DiagnosticSeverity.Error
+                    && diagnostic.Code == SnapshotDiagnosticCode.ConnectionsReadFailed)
+                {
+                    return diagnostic.Message;
+                }
+            }
+
+            return null;
         }
 
         private static SnapshotValue<T> Read<T>(

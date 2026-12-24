@@ -30,9 +30,15 @@ namespace WireMarker.Core.Tests
             Run("InstallationPlace: шкафы SC и CC различаются", InstallationPlaceCabinets);
             Run("InstallationPlace: узел FR не является шкафом", InstallationPlaceNode);
             Run("InstallationPlace: пустое и недоступное обозначение", InstallationPlaceEmptyAndUnavailable);
+            Run("InstallationPlace: монтажное место не подменяет место установки", InstallationPlaceSeparateStructures);
+            Run("InstallationPlace: составные обозначения не классифицируются", InstallationPlaceCompositeUnknown);
             Run("SnapshotDiagnostic: нормализация необязательных полей", DiagnosticNormalization);
-            Run("ConnectionSnapshot: пустые и недоступные поля", ConnectionEmptyVsUnavailable);
-            Run("ProjectSnapshot: UTC и неизменяемые коллекции", ProjectSnapshotCopiesCollections);
+            Run("ConnectionSnapshot: цвет/номер провода отдельно от графики", ConnectionWireColorVsGraphicalColor);
+            Run("ProjectSnapshot: UTC, статус и неизменяемые коллекции", ProjectSnapshotCopiesCollections);
+            Run("ProjectSnapshotBuilder: пустой проект — Complete", BuilderEmptyProject);
+            Run("ProjectSnapshotBuilder: ошибка получения списка — Failed", BuilderListFailure);
+            Run("ProjectSnapshotBuilder: прерванный обход — Partial", BuilderTraversalInterrupted);
+            Run("ProjectSnapshotBuilder: ошибка поля сохраняет данные и диагностику", BuilderFieldErrorPreservesData);
 
             Console.WriteLine();
             Console.WriteLine("Пройдено: {0}, провалено: {1}.", _passed, _failed);
@@ -143,42 +149,104 @@ namespace WireMarker.Core.Tests
 
         private static void InstallationPlaceCabinets()
         {
-            InstallationPlaceSnapshot sc = InstallationPlaceSnapshot.FromDesignation(SnapshotValue<string>.Available("+0SC1"));
-            InstallationPlaceSnapshot cc = InstallationPlaceSnapshot.FromDesignation(SnapshotValue<string>.Available("+0CC1"));
+            InstallationPlaceSnapshot sc = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available("+0SC1"),
+                SnapshotValue<string>.Available(string.Empty));
+            InstallationPlaceSnapshot cc = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available("+0CC1"),
+                SnapshotValue<string>.Available(string.Empty));
 
-            AssertEqual(InstallationPlaceKind.Cabinet, sc.Kind, "Классификация +0SC1");
-            AssertEqual(InstallationPlaceKind.Cabinet, cc.Kind, "Классификация +0CC1");
-            AssertEqual("SC", sc.LetterPart.Value, "Буквенная часть +0SC1");
-            AssertEqual("CC", cc.LetterPart.Value, "Буквенная часть +0CC1");
-            AssertEqual("+0SC1", sc.Designation.Value, "Полное обозначение +0SC1 сохраняется.");
-            AssertEqual("+0CC1", cc.Designation.Value, "Полное обозначение +0CC1 сохраняется.");
-            Assert(sc.Designation.Value != cc.Designation.Value, "+0SC1 и +0CC1 — разные места установки.");
+            AssertEqual(InstallationPlaceKind.Cabinet, sc.InstallationSiteKind, "Классификация +0SC1");
+            AssertEqual(InstallationPlaceKind.Cabinet, cc.InstallationSiteKind, "Классификация +0CC1");
+            AssertEqual("SC", sc.InstallationSite.LetterPart.Value, "Буквенная часть +0SC1");
+            AssertEqual("CC", cc.InstallationSite.LetterPart.Value, "Буквенная часть +0CC1");
+            AssertEqual("+0SC1", sc.InstallationSite.FullDesignation.Value, "Полное обозначение +0SC1 сохраняется.");
+            AssertEqual("+0CC1", cc.InstallationSite.FullDesignation.Value, "Полное обозначение +0CC1 сохраняется.");
+            Assert(sc.InstallationSite.FullDesignation.Value != cc.InstallationSite.FullDesignation.Value,
+                "+0SC1 и +0CC1 — разные места установки.");
 
-            InstallationPlaceSnapshot sc10 = InstallationPlaceSnapshot.FromDesignation(SnapshotValue<string>.Available("+0SC10"));
-            AssertEqual(InstallationPlaceKind.Cabinet, sc10.Kind, "Цифровая часть +0SC10 не мешает классификации.");
-            AssertEqual("+0SC10", sc10.Designation.Value, "Цифровая часть +0SC10 сохраняется.");
+            InstallationPlaceSnapshot sc10 = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available("+0SC10"),
+                SnapshotValue<string>.Available(string.Empty));
+            AssertEqual(InstallationPlaceKind.Cabinet, sc10.InstallationSiteKind, "Цифровая часть +0SC10 не мешает классификации.");
+            AssertEqual("+0SC10", sc10.InstallationSite.FullDesignation.Value, "Цифровая часть +0SC10 сохраняется.");
         }
 
         private static void InstallationPlaceNode()
         {
-            InstallationPlaceSnapshot node = InstallationPlaceSnapshot.FromDesignation(SnapshotValue<string>.Available("+0FR1"));
-            AssertEqual(InstallationPlaceKind.Node, node.Kind, "Узел +0FR1 не должен быть шкафом.");
-            AssertEqual("FR", node.LetterPart.Value, "Буквенная часть +0FR1");
-            AssertEqual("+0FR1", node.Designation.Value, "Обозначение +0FR1 сохраняется.");
+            InstallationPlaceSnapshot node = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available("+0FR1"),
+                SnapshotValue<string>.Available(string.Empty));
+            AssertEqual(InstallationPlaceKind.Node, node.InstallationSiteKind, "Узел +0FR1 не должен быть шкафом.");
+            AssertEqual("FR", node.InstallationSite.LetterPart.Value, "Буквенная часть +0FR1");
+            AssertEqual("+0FR1", node.InstallationSite.FullDesignation.Value, "Обозначение +0FR1 сохраняется.");
         }
 
         private static void InstallationPlaceEmptyAndUnavailable()
         {
-            InstallationPlaceSnapshot empty = InstallationPlaceSnapshot.FromDesignation(SnapshotValue<string>.Available(string.Empty));
-            Assert(empty.Designation.IsAvailable, "Пустое обозначение места установки доступно.");
-            AssertEqual(string.Empty, empty.Designation.Value, "Пустое обозначение места установки.");
-            AssertEqual(string.Empty, empty.LetterPart.Value, "Пустая буквенная часть.");
-            AssertEqual(InstallationPlaceKind.Unknown, empty.Kind, "Пустое место установки не классифицируется.");
+            InstallationPlaceSnapshot empty = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotValue<string>.Available(string.Empty));
+            Assert(empty.InstallationSite.FullDesignation.IsAvailable, "Пустое обозначение места установки доступно.");
+            AssertEqual(string.Empty, empty.InstallationSite.FullDesignation.Value, "Пустое обозначение места установки.");
+            AssertEqual(string.Empty, empty.InstallationSite.LetterPart.Value, "Пустая буквенная часть.");
+            AssertEqual(InstallationPlaceKind.Unknown, empty.InstallationSiteKind, "Пустое место установки не классифицируется.");
+            AssertEqual(string.Empty, empty.MountingLocation.FullDesignation.Value, "Пустое монтажное место сохраняется как пустое значение.");
 
             InstallationPlaceSnapshot unavailable = InstallationPlaceSnapshot.Unavailable();
-            Assert(!unavailable.Designation.IsAvailable, "Недоступное обозначение места установки.");
-            Assert(!unavailable.LetterPart.IsAvailable, "Недоступная буквенная часть.");
-            AssertEqual(InstallationPlaceKind.Unknown, unavailable.Kind, "Недоступное место установки не классифицируется.");
+            Assert(!unavailable.InstallationSite.FullDesignation.IsAvailable, "Недоступное обозначение места установки.");
+            Assert(!unavailable.InstallationSite.LetterPart.IsAvailable, "Недоступная буквенная часть места установки.");
+            Assert(!unavailable.MountingLocation.FullDesignation.IsAvailable, "Недоступное монтажное место.");
+            AssertEqual(InstallationPlaceKind.Unknown, unavailable.InstallationSiteKind, "Недоступное место установки не классифицируется.");
+        }
+
+        private static void InstallationPlaceSeparateStructures()
+        {
+            InstallationPlaceSnapshot nodeWithCabinetMounting = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available("+0FR1"),
+                SnapshotValue<string>.Available("+0SC1"));
+            AssertEqual("+0FR1", nodeWithCabinetMounting.InstallationSite.FullDesignation.Value, "Место установки не подменяется монтажным местом.");
+            AssertEqual("+0SC1", nodeWithCabinetMounting.MountingLocation.FullDesignation.Value, "Монтажное место сохраняется отдельно.");
+            AssertEqual(InstallationPlaceKind.Node, nodeWithCabinetMounting.InstallationSiteKind,
+                "NR-01 классифицирует только место установки.");
+
+            InstallationPlaceSnapshot cabinetWithNodeMounting = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available("+0SC1"),
+                SnapshotValue<string>.Available("+0FR1"));
+            AssertEqual("+0SC1", cabinetWithNodeMounting.InstallationSite.FullDesignation.Value, "Место установки шкафа.");
+            AssertEqual("+0FR1", cabinetWithNodeMounting.MountingLocation.FullDesignation.Value, "Монтажное место узла.");
+            AssertEqual(InstallationPlaceKind.Cabinet, cabinetWithNodeMounting.InstallationSiteKind,
+                "Шкаф определяется по месту установки, даже если монтажное место другое.");
+
+            InstallationPlaceSnapshot emptySiteWithMounting = InstallationPlaceSnapshot.FromDesignations(
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotValue<string>.Available("+0SC1"));
+            AssertEqual(InstallationPlaceKind.Unknown, emptySiteWithMounting.InstallationSiteKind,
+                "Пустое место установки не классифицируется по монтажному месту.");
+            AssertEqual("+0SC1", emptySiteWithMounting.MountingLocation.FullDesignation.Value,
+                "Монтажное место при пустом месте установки сохраняется.");
+        }
+
+        private static void InstallationPlaceCompositeUnknown()
+        {
+            string[] composite =
+            {
+                "+0SC1+0FR1",
+                "=A+0SC1",
+                "+0SC1.FR1",
+                "+0SC1-FR1"
+            };
+
+            foreach (string raw in composite)
+            {
+                InstallationPlaceSnapshot snapshot = InstallationPlaceSnapshot.FromDesignations(
+                    SnapshotValue<string>.Available(raw),
+                    SnapshotValue<string>.Available(string.Empty));
+                AssertEqual(InstallationPlaceKind.Unknown, snapshot.InstallationSiteKind,
+                    "Составное обозначение не классифицируется: " + raw);
+                AssertEqual(raw, snapshot.InstallationSite.FullDesignation.Value,
+                    "Полное исходное значение составного обозначения сохраняется: " + raw);
+            }
         }
 
         private static void DiagnosticNormalization()
@@ -204,7 +272,7 @@ namespace WireMarker.Core.Tests
             AssertEqual("Connection.StartPin", scoped.Field, "Имя поля сохраняется.");
         }
 
-        private static void ConnectionEmptyVsUnavailable()
+        private static void ConnectionWireColorVsGraphicalColor()
         {
             var crossSection = new WireCrossSectionSnapshot(
                 SnapshotValue.Available<double?>(null),
@@ -218,20 +286,27 @@ namespace WireMarker.Core.Tests
                 SnapshotValue<string>.Available(string.Empty),
                 SnapshotList.Available(new ConnectionDefinitionPointSnapshot[0]),
                 SnapshotList.Available(new PotentialDefinitionSnapshot[0]),
-                SnapshotValue<string>.Unavailable(),
+                SnapshotValue<string>.Available("BN"),
+                SnapshotValue<string>.Available("16711680"),
                 crossSection,
                 SnapshotList.Available(new ArticleReferenceSnapshot[0]),
                 SnapshotValue.Available<bool?>(null));
 
-            AssertEqual("1", connection.Id, "Идентификатор соединения");
-            Assert(connection.Designation.IsAvailable, "Пустое обозначение доступно.");
-            AssertEqual(string.Empty, connection.Designation.Value, "Пустое обозначение.");
-            Assert(connection.DefinitionPoints.IsAvailable && connection.DefinitionPoints.Value.Count == 0, "Ноль точек определения — доступный пустой список.");
+            AssertEqual("BN", connection.WireColorNumber.Value, "Цвет/номер провода сохраняется исходной строкой.");
+            AssertEqual("16711680", connection.GraphicalLineColor.Value, "Графический цвет линии хранится отдельно.");
+            Assert(connection.WireColorNumber.Value != connection.GraphicalLineColor.Value,
+                "Цвет/номер провода не подменяется графическим цветом.");
+            Assert(connection.Designation.IsAvailable && connection.Designation.Value == string.Empty,
+                "Пустое обозначение доступно.");
+            Assert(connection.DefinitionPoints.IsAvailable && connection.DefinitionPoints.Value.Count == 0,
+                "Ноль точек определения — доступный пустой список.");
             Assert(connection.Start.IsAvailable == false, "Отсутствующий вывод — недоступное значение.");
-            Assert(connection.CrossSection.Value.IsAvailable && !connection.CrossSection.Value.Value.HasValue, "Не заданное сечение — доступное пустое значение.");
-            Assert(connection.CrossSection.Unit.IsAvailable && connection.CrossSection.Unit.Value == string.Empty, "Пустая единица сечения доступна.");
-            Assert(connection.Color.IsAvailable == false, "Недоступный цвет отличается от пустой строки.");
-            Assert(connection.IsWriteProtected.IsAvailable && !connection.IsWriteProtected.Value.HasValue, "Пустой признак защиты доступен.");
+            Assert(connection.CrossSection.Value.IsAvailable && !connection.CrossSection.Value.Value.HasValue,
+                "Не заданное сечение — доступное пустое значение.");
+            Assert(connection.CrossSection.Unit.IsAvailable && connection.CrossSection.Unit.Value == string.Empty,
+                "Пустая единица сечения доступна.");
+            Assert(connection.IsWriteProtected.IsAvailable && !connection.IsWriteProtected.Value.HasValue,
+                "Пустой признак защиты доступен.");
         }
 
         private static void ProjectSnapshotCopiesCollections()
@@ -248,6 +323,7 @@ namespace WireMarker.Core.Tests
                 SnapshotValue<string>.Available("Проект"),
                 SnapshotValue<string>.Available(string.Empty),
                 SnapshotValue.Available<bool?>(false),
+                SnapshotReadStatus.Complete,
                 connections,
                 diagnostics);
 
@@ -255,12 +331,118 @@ namespace WireMarker.Core.Tests
             diagnostics.Add(null);
 
             AssertEqual(ProjectSnapshot.CurrentSchemaVersion, snapshot.SchemaVersion, "Версия схемы снимка.");
+            AssertEqual(SnapshotReadStatus.Complete, snapshot.ReadStatus, "Статус снимка сохраняется.");
+            Assert(snapshot.IsComplete, "Complete означает полный снимок.");
             AssertEqual(DateTimeKind.Utc, snapshot.CapturedAtUtc.Kind, "Время снимка приводится к UTC.");
             AssertEqual(0, snapshot.Connections.Count, "Коллекция соединений скопирована.");
             AssertEqual(1, snapshot.Diagnostics.Count, "Коллекция диагностики скопирована.");
             Assert(snapshot.Connections is ReadOnlyCollection<ConnectionSnapshot>, "Соединения доступны только для чтения.");
             Assert(snapshot.Diagnostics is ReadOnlyCollection<SnapshotDiagnostic>, "Диагностика доступна только для чтения.");
-            AssertEqual(0, connections.Count - 1, "Исходный список не влияет на снимок.");
+        }
+
+        private static void BuilderEmptyProject()
+        {
+            var diagnostics = new List<SnapshotDiagnostic>();
+            ProjectSnapshot snapshot = ProjectSnapshotBuilder.Collect(
+                SnapshotValue<string>.Available("Пустой"),
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotValue.Available<bool?>(false),
+                () => new ConnectionSnapshot[0],
+                diagnostics);
+
+            AssertEqual(SnapshotReadStatus.Complete, snapshot.ReadStatus, "Пустой проект — полный снимок.");
+            Assert(snapshot.IsComplete, "Пустой проект считается полным снимком.");
+            AssertEqual(0, snapshot.Connections.Count, "В пустом проекте нет соединений.");
+            AssertEqual(0, snapshot.Diagnostics.Count, "Пустой проект не даёт диагностики.");
+        }
+
+        private static void BuilderListFailure()
+        {
+            var diagnostics = new List<SnapshotDiagnostic>();
+            ProjectSnapshot snapshot = ProjectSnapshotBuilder.Collect(
+                SnapshotValue<string>.Available("Проект"),
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotValue.Available<bool?>(false),
+                () => { throw new InvalidOperationException("Нет доступа к списку"); },
+                diagnostics);
+
+            AssertEqual(SnapshotReadStatus.Failed, snapshot.ReadStatus, "Ошибка получения списка — Failed.");
+            Assert(!snapshot.IsComplete, "Failed не является полным снимком.");
+            AssertEqual(0, snapshot.Connections.Count, "При ошибке списка соединений нет.");
+            AssertEqual(1, snapshot.Diagnostics.Count, "Ошибка списка фиксируется в диагностике.");
+            AssertEqual(SnapshotDiagnosticCode.ConnectionsReadFailed, snapshot.Diagnostics[0].Code, "Код ошибки списка.");
+            AssertEqual(DiagnosticSeverity.Error, snapshot.Diagnostics[0].Severity, "Важность ошибки списка.");
+            Assert(snapshot.Diagnostics[0].Message.Contains("Нет доступа к списку"), "Причина ошибки сохраняется.");
+        }
+
+        private static void BuilderTraversalInterrupted()
+        {
+            var diagnostics = new List<SnapshotDiagnostic>();
+            ProjectSnapshot snapshot = ProjectSnapshotBuilder.Collect(
+                SnapshotValue<string>.Available("Проект"),
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotValue.Available<bool?>(false),
+                () => ThrowingConnections(),
+                diagnostics);
+
+            AssertEqual(SnapshotReadStatus.Partial, snapshot.ReadStatus, "Прерванный обход — Partial.");
+            Assert(!snapshot.IsComplete, "Partial не является полным снимком.");
+            AssertEqual(2, snapshot.Connections.Count, "Прочитанная часть соединений сохраняется.");
+            AssertEqual(1, snapshot.Diagnostics.Count, "Прерывание обхода фиксируется в диагностике.");
+            AssertEqual(SnapshotDiagnosticCode.ConnectionTraversalInterrupted, snapshot.Diagnostics[0].Code, "Код прерывания обхода.");
+            AssertEqual(DiagnosticSeverity.Error, snapshot.Diagnostics[0].Severity, "Важность прерывания обхода.");
+        }
+
+        private static IEnumerable<ConnectionSnapshot> ThrowingConnections()
+        {
+            yield return CreateMinimalConnection("1");
+            yield return CreateMinimalConnection("2");
+            throw new InvalidOperationException("Обход прерван");
+        }
+
+        private static void BuilderFieldErrorPreservesData()
+        {
+            var diagnostics = new List<SnapshotDiagnostic>
+            {
+                new SnapshotDiagnostic(
+                    SnapshotDiagnosticCode.ConnectionFieldUnavailable,
+                    DiagnosticSeverity.Warning,
+                    "Не удалось прочитать Connection.CONNECTION_WIRENUMBER: тест",
+                    "1",
+                    "Connection.CONNECTION_WIRENUMBER")
+            };
+
+            ConnectionSnapshot connection = CreateMinimalConnection("1");
+            ProjectSnapshot snapshot = ProjectSnapshotBuilder.Collect(
+                SnapshotValue<string>.Available("Проект"),
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotValue.Available<bool?>(false),
+                () => new[] { connection },
+                diagnostics);
+
+            AssertEqual(SnapshotReadStatus.Complete, snapshot.ReadStatus, "Ошибка поля не делает снимок неполным.");
+            Assert(snapshot.IsComplete, "Снимок остаётся полным при ошибке поля.");
+            AssertEqual(1, snapshot.Connections.Count, "Соединение с ошибкой поля сохраняется.");
+            AssertEqual(1, snapshot.Diagnostics.Count, "Диагностика ошибки поля сохраняется.");
+            AssertEqual("1", snapshot.Diagnostics[0].ConnectionId, "Диагностика привязана к соединению.");
+        }
+
+        private static ConnectionSnapshot CreateMinimalConnection(string id)
+        {
+            return new ConnectionSnapshot(
+                id,
+                SnapshotValue<string>.Available("Circuit"),
+                SnapshotValue<string>.Available("1"),
+                SnapshotValue<ConnectionEndSnapshot>.Unavailable(),
+                SnapshotValue<ConnectionEndSnapshot>.Unavailable(),
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotList.Available(new ConnectionDefinitionPointSnapshot[0]),
+                SnapshotList.Available(new PotentialDefinitionSnapshot[0]),
+                SnapshotValue<string>.Available(string.Empty),
+                SnapshotValue<string>.Available(string.Empty),
+                WireCrossSectionSnapshot.Unavailable(),
+                SnapshotList.Available(new ArticleReferenceSnapshot[0]),
+                SnapshotValue.Available<bool?>(false));
         }
     }
 }

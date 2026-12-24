@@ -35,14 +35,17 @@
     <Compile Include="Diagnostics\DiagnosticSeverity.cs" />
     <Compile Include="Diagnostics\SnapshotDiagnostic.cs" />
     <Compile Include="Diagnostics\SnapshotDiagnosticCode.cs" />
+    <Compile Include="Diagnostics\SnapshotReadStatus.cs" />
     <Compile Include="Snapshot\ArticleReferenceSnapshot.cs" />
     <Compile Include="Snapshot\ConnectionDefinitionPointSnapshot.cs" />
     <Compile Include="Snapshot\ConnectionEndSnapshot.cs" />
     <Compile Include="Snapshot\ConnectionSnapshot.cs" />
+    <Compile Include="Snapshot\DesignationStructureSnapshot.cs" />
     <Compile Include="Snapshot\InstallationPlaceSnapshot.cs" />
     <Compile Include="Snapshot\PotentialDefinitionSnapshot.cs" />
     <Compile Include="Snapshot\PotentialKind.cs" />
     <Compile Include="Snapshot\ProjectSnapshot.cs" />
+    <Compile Include="Snapshot\ProjectSnapshotBuilder.cs" />
     <Compile Include="Snapshot\SnapshotList.cs" />
     <Compile Include="Snapshot\SnapshotValue.cs" />
     <Compile Include="Snapshot\WireCrossSectionSnapshot.cs" />

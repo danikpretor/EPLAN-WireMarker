@@ -4,7 +4,7 @@ namespace WireMarker.Core.Snapshot
 {
     /// <summary>
     /// Соединение проекта в снимке. Хранит исходные данные EPLAN без расчёта новых обозначений:
-    /// концы, точки определения, потенциалы, цвет, сечение и изделия.
+    /// концы, точки определения, потенциалы, цвет/номер провода, сечение и изделия.
     /// </summary>
     public sealed class ConnectionSnapshot
     {
@@ -17,7 +17,8 @@ namespace WireMarker.Core.Snapshot
             SnapshotValue<string> designation,
             SnapshotValue<IReadOnlyList<ConnectionDefinitionPointSnapshot>> definitionPoints,
             SnapshotValue<IReadOnlyList<PotentialDefinitionSnapshot>> potentialDefinitions,
-            SnapshotValue<string> color,
+            SnapshotValue<string> wireColorNumber,
+            SnapshotValue<string> graphicalLineColor,
             WireCrossSectionSnapshot crossSection,
             SnapshotValue<IReadOnlyList<ArticleReferenceSnapshot>> articles,
             SnapshotValue<bool?> isWriteProtected)
@@ -30,7 +31,8 @@ namespace WireMarker.Core.Snapshot
             Designation = designation;
             DefinitionPoints = definitionPoints;
             PotentialDefinitions = potentialDefinitions;
-            Color = color;
+            WireColorNumber = wireColorNumber;
+            GraphicalLineColor = graphicalLineColor;
             CrossSection = crossSection ?? WireCrossSectionSnapshot.Unavailable();
             Articles = articles;
             IsWriteProtected = isWriteProtected;
@@ -63,8 +65,19 @@ namespace WireMarker.Core.Snapshot
         /// <summary>Определения потенциалов соединения.</summary>
         public SnapshotValue<IReadOnlyList<PotentialDefinitionSnapshot>> PotentialDefinitions { get; private set; }
 
-        /// <summary>Цвет проводника в исходном виде EPLAN (CONNECTION_ACL_COLOR).</summary>
-        public SnapshotValue<string> Color { get; private set; }
+        /// <summary>
+        /// Цвет/номер провода (EPLAN CONNECTION_WIRENUMBER, #31004) в исходной строке EPLAN.
+        /// Значение не нормализуется и не трактуется как код цвета: это может быть цвет
+        /// (например, BN, BK, OG), номер жилы или пустая строка. Не путать с графическим
+        /// цветом линии автосоединения <see cref="GraphicalLineColor"/>.
+        /// </summary>
+        public SnapshotValue<string> WireColorNumber { get; private set; }
+
+        /// <summary>
+        /// Графический цвет линии автосоединения (EPLAN CONNECTION_ACL_COLOR, #31005).
+        /// Хранится отдельно и не используется как цвет/номер провода.
+        /// </summary>
+        public SnapshotValue<string> GraphicalLineColor { get; private set; }
 
         /// <summary>Сечение проводника и единица измерения.</summary>
         public WireCrossSectionSnapshot CrossSection { get; private set; }

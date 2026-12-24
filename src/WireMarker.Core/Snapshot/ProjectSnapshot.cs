@@ -8,6 +8,7 @@ namespace WireMarker.Core.Snapshot
     /// <summary>
     /// Снимок проекта для анализа соединений. Не содержит ссылок на объекты EPLAN SDK
     /// и не изменяет проект. Все коллекции доступны только для чтения.
+    /// Статус полноты снимка задаётся <see cref="ReadStatus"/>.
     /// </summary>
     public sealed class ProjectSnapshot
     {
@@ -20,6 +21,7 @@ namespace WireMarker.Core.Snapshot
             SnapshotValue<string> projectName,
             SnapshotValue<string> projectFullName,
             SnapshotValue<bool?> isReadOnly,
+            SnapshotReadStatus readStatus,
             IEnumerable<ConnectionSnapshot> connections,
             IEnumerable<SnapshotDiagnostic> diagnostics)
         {
@@ -35,6 +37,7 @@ namespace WireMarker.Core.Snapshot
             ProjectName = projectName;
             ProjectFullName = projectFullName;
             IsReadOnly = isReadOnly;
+            ReadStatus = readStatus;
             Connections = Copy(connections, nameof(connections));
             Diagnostics = Copy(diagnostics, nameof(diagnostics));
         }
@@ -54,7 +57,20 @@ namespace WireMarker.Core.Snapshot
         /// <summary>Признак проекта, открытого только для чтения.</summary>
         public SnapshotValue<bool?> IsReadOnly { get; private set; }
 
-        /// <summary>Соединения проекта.</summary>
+        /// <summary>
+        /// Полнота снимка: Complete, Partial (обход прерван) или Failed (список соединений не получен).
+        /// Ошибка отдельного свойства не меняет статус: поле становится недоступным,
+        /// остальные данные и диагностика сохраняются.
+        /// </summary>
+        public SnapshotReadStatus ReadStatus { get; private set; }
+
+        /// <summary>Признак полного снимка: список соединений получен и обойдён целиком.</summary>
+        public bool IsComplete
+        {
+            get { return ReadStatus == SnapshotReadStatus.Complete; }
+        }
+
+        /// <summary>Соединения проекта. Для пустого проекта — доступный пустой список.</summary>
         public IReadOnlyList<ConnectionSnapshot> Connections { get; private set; }
 
         /// <summary>Диагностика чтения снимка (глобальная и по отдельным соединениям).</summary>

@@ -1,15 +1,15 @@
-using System;
-using System.Text;
-
 namespace WireMarker.Core.Snapshot
 {
     /// <summary>Вид места установки по правилу NR-01.</summary>
     public enum InstallationPlaceKind
     {
-        /// <summary>Место установки отсутствует или не распознано.</summary>
+        /// <summary>
+        /// Место установки отсутствует, не распознано или является составным/неоднозначным.
+        /// Составные обозначения не трактуются до отдельного решения.
+        /// </summary>
         Unknown = 0,
 
-        /// <summary>Шкаф: буквенная часть SC или CC.</summary>
+        /// <summary>Шкаф: буквенная часть места установки SC или CC.</summary>
         Cabinet,
 
         /// <summary>Узел/место установки, не являющееся шкафом (например, +0FR1).</summary>
@@ -17,87 +17,98 @@ namespace WireMarker.Core.Snapshot
     }
 
     /// <summary>
-    /// Место установки снимка. Хранит полное исходное обозначение вместе с цифровыми частями
-    /// (например, +0SC1 и +0CC1 — разные места установки) и его классификацию по NR-01.
+    /// Структурные обозначения места установки и монтажного места.
+    /// Поля хранятся раздельно и не подменяют друг друга:
+    /// <see cref="InstallationSite"/> — место установки (EPLAN
+    /// DESIGNATION_FULLPLACEOFINSTALLATION_WITHPREFIX, #1440),
+    /// <see cref="MountingLocation"/> — монтажное место (EPLAN
+    /// DESIGNATION_FULLLOCATION_WITHPREFIX, #1240).
+    /// Классификация NR-01 строится только по <see cref="InstallationSite"/>.
     /// </summary>
     public sealed class InstallationPlaceSnapshot
     {
         private InstallationPlaceSnapshot(
-            SnapshotValue<string> designation,
-            SnapshotValue<string> letterPart,
-            InstallationPlaceKind kind)
+            DesignationStructureSnapshot installationSite,
+            DesignationStructureSnapshot mountingLocation,
+            InstallationPlaceKind installationSiteKind)
         {
-            Designation = designation;
-            LetterPart = letterPart;
-            Kind = kind;
+            InstallationSite = installationSite;
+            MountingLocation = mountingLocation;
+            InstallationSiteKind = installationSiteKind;
         }
 
-        /// <summary>Полное обозначение места установки в виде, полученном из EPLAN.</summary>
-        public SnapshotValue<string> Designation { get; private set; }
+        /// <summary>Место установки (installation site) в полном исходном виде.</summary>
+        public DesignationStructureSnapshot InstallationSite { get; private set; }
 
-        /// <summary>Буквенная часть обозначения места установки.</summary>
-        public SnapshotValue<string> LetterPart { get; private set; }
+        /// <summary>Монтажное место (mounting location) в полном исходном виде.</summary>
+        public DesignationStructureSnapshot MountingLocation { get; private set; }
 
-        /// <summary>Классификация по NR-01. Для недоступного или пустого обозначения — Unknown.</summary>
-        public InstallationPlaceKind Kind { get; private set; }
+        /// <summary>
+        /// Классификация NR-01 по <see cref="InstallationSite"/>.
+        /// Составные обозначения и обозначения без ведущего «+» получают Unknown.
+        /// </summary>
+        public InstallationPlaceKind InstallationSiteKind { get; private set; }
 
-        /// <summary>Создаёт описание места установки из исходного обозначения.</summary>
-        public static InstallationPlaceSnapshot FromDesignation(SnapshotValue<string> designation)
+        /// <summary>Создаёт описание из двух независимых структурных значений.</summary>
+        public static InstallationPlaceSnapshot FromDesignations(
+            SnapshotValue<string> installationSite,
+            SnapshotValue<string> mountingLocation)
         {
-            if (!designation.IsAvailable)
-            {
-                return new InstallationPlaceSnapshot(
-                    designation,
-                    SnapshotValue<string>.Unavailable(),
-                    InstallationPlaceKind.Unknown);
-            }
-
-            string letters = ExtractLetters(designation.Value);
-            return new InstallationPlaceSnapshot(
-                SnapshotValue<string>.Available(designation.Value ?? string.Empty),
-                SnapshotValue<string>.Available(letters),
-                Classify(letters));
+            DesignationStructureSnapshot site = DesignationStructureSnapshot.FromValue(installationSite);
+            DesignationStructureSnapshot location = DesignationStructureSnapshot.FromValue(mountingLocation);
+            return new InstallationPlaceSnapshot(site, location, ClassifyInstallationSite(site));
         }
 
-        /// <summary>Создаёт описание недоступного места установки.</summary>
+        /// <summary>Создаёт описание недоступных структурных значений.</summary>
         public static InstallationPlaceSnapshot Unavailable()
         {
-            return FromDesignation(SnapshotValue<string>.Unavailable());
+            return FromDesignations(
+                SnapshotValue<string>.Unavailable(),
+                SnapshotValue<string>.Unavailable());
         }
 
-        private static string ExtractLetters(string designation)
+        private static InstallationPlaceKind ClassifyInstallationSite(DesignationStructureSnapshot site)
         {
-            if (string.IsNullOrEmpty(designation))
-            {
-                return string.Empty;
-            }
-
-            var letters = new StringBuilder(designation.Length);
-            foreach (char c in designation)
-            {
-                if (char.IsLetter(c))
-                {
-                    letters.Append(c);
-                }
-            }
-
-            return letters.ToString();
-        }
-
-        private static InstallationPlaceKind Classify(string letters)
-        {
-            if (string.IsNullOrEmpty(letters))
+            if (!site.FullDesignation.IsAvailable)
             {
                 return InstallationPlaceKind.Unknown;
             }
 
-            if (string.Equals(letters, "SC", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(letters, "CC", StringComparison.OrdinalIgnoreCase))
+            string raw = site.FullDesignation.Value ?? string.Empty;
+            string trimmed = raw.Trim();
+            if (trimmed.Length == 0 || !IsSimpleInstallationSite(trimmed))
+            {
+                return InstallationPlaceKind.Unknown;
+            }
+
+            string letters = site.LetterPart.GetValueOrDefault(string.Empty);
+            if (string.Equals(letters, "SC", System.StringComparison.OrdinalIgnoreCase)
+                || string.Equals(letters, "CC", System.StringComparison.OrdinalIgnoreCase))
             {
                 return InstallationPlaceKind.Cabinet;
             }
 
-            return InstallationPlaceKind.Node;
+            return letters.Length > 0 ? InstallationPlaceKind.Node : InstallationPlaceKind.Unknown;
+        }
+
+        private static bool IsSimpleInstallationSite(string designation)
+        {
+            if (designation.Length < 2 || designation[0] != '+')
+            {
+                return false;
+            }
+
+            for (int i = 1; i < designation.Length; i++)
+            {
+                char c = designation[i];
+                if (c == '+' || c == '=' || c == '-' || c == '.' || c == ' '
+                    || c == '/' || c == '\\' || c == ',')
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

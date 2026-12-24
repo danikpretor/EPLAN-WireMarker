@@ -33,7 +33,10 @@ namespace WireMarker.Eplan
                 raw.IsWriteProtected);
         }
 
-        /// <summary>Собирает снимок конца соединения с раздельными местом установки и монтажным местом.</summary>
+        /// <summary>
+        /// Собирает снимок конца соединения с раздельными местом установки (#1440, «++»)
+        /// и монтажным местом (#1240, «+»). Классификация NR-01 строится по монтажному месту.
+        /// </summary>
         public static SnapshotValue<ConnectionEndSnapshot> MapEndpoint(SnapshotValue<RawEndpointData> raw)
         {
             if (!raw.IsAvailable || raw.Value == null)

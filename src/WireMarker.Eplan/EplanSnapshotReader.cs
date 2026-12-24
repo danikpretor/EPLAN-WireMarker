@@ -116,7 +116,16 @@ namespace WireMarker.Eplan
             // Получение списка выполняется до начала обхода: его ошибка должна дать статус Failed,
             // а не быть принятой за прерванный обход Partial.
             var finder = new DMObjectsFinder(project);
-            Connection[] rawConnections = finder.GetConnections(null) ?? new Connection[0];
+            Connection[] rawConnections = finder.GetConnections(null);
+
+            // null от SDK означает отсутствие списка, а не пустой проект:
+            // ProjectSnapshotBuilder.Collect получит null и вернёт статус Failed.
+            // Пустой массив — это успешный Complete с 0 соединений.
+            if (rawConnections == null)
+            {
+                return null;
+            }
+
             return MapConnections(rawConnections, diagnostics);
         }
 

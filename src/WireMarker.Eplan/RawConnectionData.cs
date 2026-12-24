@@ -16,10 +16,10 @@ namespace WireMarker.Eplan
         public SnapshotValue<PotentialKind> PotentialKind { get; set; }
         public SnapshotValue<string> DeviceTag { get; set; }
 
-        /// <summary>DESIGNATION_FULLPLACEOFINSTALLATION_WITHPREFIX (#1440).</summary>
+        /// <summary>DESIGNATION_FULLPLACEOFINSTALLATION_WITHPREFIX (#1440, «++»); хранится отдельно.</summary>
         public SnapshotValue<string> InstallationSite { get; set; }
 
-        /// <summary>DESIGNATION_FULLLOCATION_WITHPREFIX (#1240).</summary>
+        /// <summary>DESIGNATION_FULLLOCATION_WITHPREFIX (#1240, «+»); источник классификации NR-01.</summary>
         public SnapshotValue<string> MountingLocation { get; set; }
 
         public SnapshotValue<string> PageName { get; set; }

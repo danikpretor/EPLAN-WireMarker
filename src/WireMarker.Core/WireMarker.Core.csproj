@@ -32,7 +32,11 @@
     <Reference Include="System.Core" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Diagnostics\DiagnosticCsvWriter.cs" />
+    <Compile Include="Diagnostics\DiagnosticReport.cs" />
+    <Compile Include="Diagnostics\DiagnosticReportBuilder.cs" />
     <Compile Include="Diagnostics\DiagnosticSeverity.cs" />
+    <Compile Include="Diagnostics\DiagnosticTableRow.cs" />
     <Compile Include="Diagnostics\SnapshotDiagnostic.cs" />
     <Compile Include="Diagnostics\SnapshotDiagnosticCode.cs" />
     <Compile Include="Diagnostics\SnapshotReadStatus.cs" />

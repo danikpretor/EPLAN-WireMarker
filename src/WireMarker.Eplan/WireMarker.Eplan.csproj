@@ -31,6 +31,13 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="Eplan.EplApi.AFu">
+      <HintPath>$(EplanApiDir)\Eplan.EplApi.AFu.dll</HintPath>
+      <Private>false</Private>
+      <SpecificVersion>false</SpecificVersion>
+    </Reference>
     <Reference Include="Eplan.EplApi.Baseu">
       <HintPath>$(EplanApiDir)\Eplan.EplApi.Baseu.dll</HintPath>
       <Private>false</Private>
@@ -38,6 +45,21 @@
     </Reference>
     <Reference Include="Eplan.EplApi.DataModelu">
       <HintPath>$(EplanApiDir)\Eplan.EplApi.DataModelu.dll</HintPath>
+      <Private>false</Private>
+      <SpecificVersion>false</SpecificVersion>
+    </Reference>
+    <Reference Include="Eplan.EplApi.Guiu">
+      <HintPath>$(EplanApiDir)\Eplan.EplApi.Guiu.dll</HintPath>
+      <Private>false</Private>
+      <SpecificVersion>false</SpecificVersion>
+    </Reference>
+    <Reference Include="Eplan.EplApi.MasterDatau">
+      <HintPath>$(EplanApiDir)\Eplan.EplApi.MasterDatau.dll</HintPath>
+      <Private>false</Private>
+      <SpecificVersion>false</SpecificVersion>
+    </Reference>
+    <Reference Include="Eplan.EplApi.Systemu">
+      <HintPath>$(EplanApiDir)\Eplan.EplApi.Systemu.dll</HintPath>
       <Private>false</Private>
       <SpecificVersion>false</SpecificVersion>
     </Reference>
@@ -49,9 +71,16 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AddIn\WireMarkerActionNames.cs" />
+    <Compile Include="AddIn\WireMarkerAddIn.cs" />
+    <Compile Include="AddIn\WireMarkerDiagnosticsAction.cs" />
+    <Compile Include="Diagnostics\DiagnosticReportLoader.cs" />
+    <Compile Include="Diagnostics\PlatformInfo.cs" />
     <Compile Include="EplanSnapshotMapper.cs" />
     <Compile Include="EplanSnapshotReader.cs" />
+    <Compile Include="MasterData\WirePartsSearchService.cs" />
     <Compile Include="RawConnectionData.cs" />
+    <Compile Include="Ui\DiagnosticsForm.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
